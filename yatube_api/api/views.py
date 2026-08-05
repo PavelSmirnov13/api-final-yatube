@@ -3,7 +3,7 @@ from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
 
-from posts.models import Post, Group, Follow, Comment
+from posts.models import Post, Group, Follow
 from .serializers import (
     PostSerializer, GroupSerializer, CommentSerializer, FollowSerializer
 )
@@ -55,7 +55,6 @@ class FollowViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         user = self.request.user
         following = serializer.validated_data['following']
-        
         if user == following:
             raise ValidationError('Нельзя подписаться на самого себя!')
         serializer.save(user=user)

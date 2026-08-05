@@ -51,4 +51,3 @@ class FollowSerializer(serializers.ModelSerializer):
                 'Нужно указать, на кого подписываемся'
             )
         return data
-
