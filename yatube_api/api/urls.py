@@ -9,7 +9,6 @@ router.register('follow', FollowViewSet, basename='follow')
 
 urlpatterns = [
     path('', include(router.urls)),
-
     path(
         'posts/<int:post_id>/comments/',
         CommentViewSet.as_view({
@@ -17,5 +16,15 @@ urlpatterns = [
             'post': 'create'
         }),
         name='comment-list-create'
+    ),
+    path(
+        'posts/<int:post_id>/comments/<int:pk>/',
+        CommentViewSet.as_view({
+            'get': 'retrieve',
+            'put': 'update',
+            'patch': 'partial_update',
+            'delete': 'destroy'
+        }),
+        name='comment-detail'
     ),
 ]

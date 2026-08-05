@@ -29,6 +29,7 @@ class CommentSerializer(serializers.ModelSerializer):
     class Meta:
         fields = ['id', 'text', 'created', 'author', 'post']
         model = Comment
+        read_only_fields = ('post',)
 
 
 class FollowSerializer(serializers.ModelSerializer):
@@ -44,10 +45,30 @@ class FollowSerializer(serializers.ModelSerializer):
     class Meta:
         model = Follow
         fields = ('user', 'following')
+        read_only_fields = ('user',)
+        # validators = [
+        #     serializers.UniqueTogetherValidator(
+        #         queryset=Follow.objects.all(),
+        #         fields=('user', 'following'),
+        #         message='Вы уже подписаны на этого пользователя.'
+        #     )
+        # ]
 
     def validate(self, data):
-        if not data.get('following'):
+        request = self.context.get('request')
+        if not request:
+            return data
+
+        following = data.get('following')
+
+        if not following:
             raise serializers.ValidationError(
                 'Нужно указать, на кого подписываемся'
             )
+
+        if request.user == following:
+            raise serializers.ValidationError(
+                'Нельзя подписаться на самого себя.'
+            )
+
         return data
