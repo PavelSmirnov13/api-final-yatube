@@ -73,4 +73,3 @@ class FollowSerializer(serializers.ModelSerializer):
             )
 
         return data
-
