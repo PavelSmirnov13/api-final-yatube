@@ -1,13 +1,11 @@
 from rest_framework import viewsets, filters
 from django.shortcuts import get_object_or_404
-from rest_framework import serializers
 from rest_framework.permissions import (
-    IsAuthenticatedOrReadOnly,
-    IsAuthenticated
+    IsAuthenticatedOrReadOnly, IsAuthenticated
 )
 from rest_framework.pagination import LimitOffsetPagination
 
-from posts.models import Post, Group, Follow, Comment
+from posts.models import Post, Group
 from .serializers import (
     PostSerializer,
     GroupSerializer,
@@ -17,20 +15,11 @@ from .serializers import (
 from .permissions import IsOwnerOrReadOnly
 
 
-class CustomLimitOffsetPagination(LimitOffsetPagination):
-    def paginate_queryset(self, queryset, request, view=None):
-        params = request.query_params
-        if ('limit' not in params
-                and 'offset' not in params):
-            return None
-        return super().paginate_queryset(queryset, request, view)
-
-
 class PostViewSet(viewsets.ModelViewSet):
     queryset = Post.objects.all()
     serializer_class = PostSerializer
     permission_classes = [IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
-    pagination_class = CustomLimitOffsetPagination
+    pagination_class = LimitOffsetPagination
 
     def perform_create(self, serializer):
         serializer.save(author=self.request.user)
@@ -48,20 +37,19 @@ class CommentViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticatedOrReadOnly, IsOwnerOrReadOnly]
     pagination_class = None
 
-    def get_queryset(self):
+    def get_post(self):
         post_id = self.kwargs.get('post_id')
-        if not post_id:
-            return Comment.objects.none()
-        post = get_object_or_404(Post, id=post_id)
-        return post.comments.all()
+        return get_object_or_404(Post, id=post_id)
+
+    def get_queryset(self):
+        return self.get_post().comments.all()
 
     def perform_create(self, serializer):
-        post_id = self.kwargs.get('post_id')
-        post = get_object_or_404(Post, id=post_id)
-        serializer.save(author=self.request.user, post=post)
+        serializer.save(author=self.request.user, post=self.get_post())
 
 
 class FollowViewSet(viewsets.ModelViewSet):
+    http_method_names = ['get', 'post']
     serializer_class = FollowSerializer
     filter_backends = [filters.SearchFilter]
     search_fields = ['following__username', 'user__username']
@@ -69,14 +57,7 @@ class FollowViewSet(viewsets.ModelViewSet):
     pagination_class = None
 
     def get_queryset(self):
-        return Follow.objects.filter(user=self.request.user)
+        return self.request.user.followings.all()
 
     def perform_create(self, serializer):
-        user = self.request.user
-        following = serializer.validated_data['following']
-        if Follow.objects.filter(user=user, following=following).exists():
-            raise serializers.ValidationError(
-                'Вы уже подписаны на этого пользователя.'
-            )
-
-        serializer.save(user=user)
+        serializer.save(user=self.request.user)

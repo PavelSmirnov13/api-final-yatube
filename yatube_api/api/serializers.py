@@ -46,13 +46,6 @@ class FollowSerializer(serializers.ModelSerializer):
         model = Follow
         fields = ('user', 'following')
         read_only_fields = ('user',)
-        # validators = [
-        #     serializers.UniqueTogetherValidator(
-        #         queryset=Follow.objects.all(),
-        #         fields=('user', 'following'),
-        #         message='Вы уже подписаны на этого пользователя.'
-        #     )
-        # ]
 
     def validate(self, data):
         request = self.context.get('request')
@@ -71,4 +64,13 @@ class FollowSerializer(serializers.ModelSerializer):
                 'Нельзя подписаться на самого себя.'
             )
 
+        if Follow.objects.filter(
+            user=request.user,
+            following=following
+        ).exists():
+            raise serializers.ValidationError(
+                'Вы уже подписаны на этого пользователя.'
+            )
+
         return data
+

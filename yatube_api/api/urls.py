@@ -1,30 +1,25 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+    TokenRefreshView,
+    TokenVerifyView,
+)
 from .views import PostViewSet, GroupViewSet, FollowViewSet, CommentViewSet
 
-router = DefaultRouter()
-router.register('posts', PostViewSet, basename='post')
-router.register('groups', GroupViewSet, basename='group')
-router.register('follow', FollowViewSet, basename='follow')
+v1_router = DefaultRouter()
+v1_router.register('posts', PostViewSet, basename='post')
+v1_router.register('groups', GroupViewSet, basename='group')
+v1_router.register('follow', FollowViewSet, basename='follow')
+v1_router.register(
+    r'posts/(?P<post_id>\d+)/comments',
+    CommentViewSet,
+    basename='comment'
+)
 
 urlpatterns = [
-    path('', include(router.urls)),
-    path(
-        'posts/<int:post_id>/comments/',
-        CommentViewSet.as_view({
-            'get': 'list',
-            'post': 'create'
-        }),
-        name='comment-list-create'
-    ),
-    path(
-        'posts/<int:post_id>/comments/<int:pk>/',
-        CommentViewSet.as_view({
-            'get': 'retrieve',
-            'put': 'update',
-            'patch': 'partial_update',
-            'delete': 'destroy'
-        }),
-        name='comment-detail'
-    ),
+    path('', include(v1_router.urls)),
+    path('jwt/create/', TokenObtainPairView.as_view(), name='jwt_create'),
+    path('jwt/refresh/', TokenRefreshView.as_view(), name='jwt_refresh'),
+    path('jwt/verify/', TokenVerifyView.as_view(), name='jwt_verify'),
 ]
