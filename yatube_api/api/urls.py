@@ -17,9 +17,13 @@ v1_router.register(
     basename='comment'
 )
 
-urlpatterns = [
+v1_urlpatterns = [
     path('', include(v1_router.urls)),
     path('jwt/create/', TokenObtainPairView.as_view(), name='jwt_create'),
     path('jwt/refresh/', TokenRefreshView.as_view(), name='jwt_refresh'),
     path('jwt/verify/', TokenVerifyView.as_view(), name='jwt_verify'),
+]
+
+urlpatterns = [
+    path('v1/', include(v1_urlpatterns)),
 ]
